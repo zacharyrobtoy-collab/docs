@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Cost Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gas-bg: #1a0f00;
+    --gas-accent: #ff6b00;
+    --gas-accent2: #ffb347;
+    --gas-card: #241500;
+    --gas-border: #3d2400;
+    --ev-bg: #00111a;
+    --ev-accent: #00d4ff;
+    --ev-accent2: #7fffb3;
+    --ev-card: #001520;
+    --ev-border: #003040;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #111;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    background: #0d0d0d;
+    border-bottom: 1px solid #222;
+    padding: 24px 40px;
+    text-align: center;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    letter-spacing: 0.12em;
+    color: #fff;
+  }
+
+  header p {
+    color: #777;
+    font-size: 0.9rem;
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .calculators {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    width: 100%;
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  @media (max-width: 800px) {
+    .calculators { grid-template-columns: 1fr; }
+  }
+
+  .calc {
+    border-radius: 20px;
+    padding: 36px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  .calc:hover { transform: translateY(-2px); }
+
+  .calc.gas {
+    background: var(--gas-bg);
+    border: 1px solid var(--gas-border);
+    margin-right: 12px;
+  }
+
+  .calc.ev {
+    background: var(--ev-bg);
+    border: 1px solid var(--ev-border);
+    margin-left: 12px;
+  }
+
+  @media (max-width: 800px) {
+    .calc.gas { margin-right: 0; margin-bottom: 24px; }
+    .calc.ev { margin-left: 0; }
+  }
+
+  /* Glow blobs */
+  .calc.gas::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(255,107,0,0.25) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .calc.ev::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(0,212,255,0.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .calc-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .calc-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+
+  .gas .calc-icon { background: rgba(255,107,0,0.15); border: 1px solid rgba(255,107,0,0.3); }
+  .ev  .calc-icon { background: rgba(0,212,255,0.1);  border: 1px solid rgba(0,212,255,0.25); }
+
+  .calc-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.7rem;
+    letter-spacing: 0.08em;
+  }
+
+  .gas  .calc-title { color: var(--gas-accent); }
+  .ev   .calc-title { color: var(--ev-accent); }
+
+  .calc-sub {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-top: 2px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #666;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .gas input, .gas select {
+    background: #2a1800;
+    border: 1px solid var(--gas-border);
+    color: #fff;
+  }
+
+  .gas input:focus, .gas select:focus {
+    border-color: var(--gas-accent);
+    box-shadow: 0 0 0 3px rgba(255,107,0,0.12);
+  }
+
+  .ev input, .ev select {
+    background: #001d2a;
+    border: 1px solid var(--ev-border);
+    color: #fff;
+  }
+
+  .ev input:focus, .ev select:focus {
+    border-color: var(--ev-accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .divider {
+    height: 1px;
+    margin: 20px 0;
+  }
+  .gas .divider { background: var(--gas-border); }
+  .ev  .divider { background: var(--ev-border); }
+
+  .section-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-bottom: 14px;
+  }
+  .gas .section-label { color: var(--gas-accent2); }
+  .ev  .section-label { color: var(--ev-accent2); }
+
+  button.calc-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  button.calc-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  button.calc-btn:active { transform: translateY(0); }
+
+  .gas button.calc-btn {
+    background: linear-gradient(135deg, var(--gas-accent), #e05a00);
+    color: #fff;
+  }
+
+  .ev button.calc-btn {
+    background: linear-gradient(135deg, var(--ev-accent), #0090b8);
+    color: #001520;
+  }
+
+  .result {
+    margin-top: 20px;
+    border-radius: 14px;
+    padding: 20px;
+    display: none;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .gas .result { background: #2a1800; border: 1px solid var(--gas-border); }
+  .ev  .result { background: #001d2a; border: 1px solid var(--ev-border); }
+
+  .result-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    line-height: 1;
+    letter-spacing: 0.05em;
+  }
+
+  .gas .result-main { color: var(--gas-accent); }
+  .ev  .result-main { color: var(--ev-accent); }
+
+  .result-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-bottom: 6px;
+  }
+
+  .result-breakdown {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .rb-item {
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .gas .rb-item { background: #1a0f00; }
+  .ev  .rb-item { background: #001520; }
+
+  .rb-item .val {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .rb-item .lbl {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-top: 2px;
+  }
+
+  .stops-container { margin-top: 12px; }
+
+  .stop-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 10px;
+  }
+
+  .add-stop-btn, .remove-stop-btn {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+
+  .add-stop-btn {
+    padding: 9px 14px;
+    margin-top: 4px;
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .gas .add-stop-btn { background: rgba(255,107,0,0.12); color: var(--gas-accent); border: 1px solid rgba(255,107,0,0.25); }
+  .ev  .add-stop-btn { background: rgba(0,212,255,0.08);  color: var(--ev-accent);  border: 1px solid rgba(0,212,255,0.2); }
+
+  .remove-stop-btn {
+    padding: 11px 12px;
+    background: rgba(255,80,80,0.1);
+    color: #ff5050;
+    border: 1px solid rgba(255,80,80,0.2);
+  }
+
+  .remove-stop-btn:hover, .add-stop-btn:hover { opacity: 0.8; }
+
+  .stop-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #444;
+    margin-bottom: 10px;
+    margin-top: 8px;
+  }
+
+  select option { background: #1a1a1a; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Trip Cost Calculator</h1>
+  <p>Plan your drive &mdash; gas vs electric</p>
+</header>
+
+<div class="calculators">
+
+  <!-- GAS CALCULATOR -->
+  <div class="calc gas">
+    <div class="calc-header">
+      <div class="calc-icon">⛽</div>
+      <div>
+        <div class="calc-title">Gas Vehicle</div>
+        <div class="calc-sub">ICE Engine Calculator</div>
+      </div>
+    </div>
+
+    <div class="section-label">Trip Details</div>
+
+    <div class="field">
+      <label>Trip Distance (miles)</label>
+      <input type="number" id="gas-distance" placeholder="e.g. 350" min="0">
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Vehicle MPG</label>
+        <input type="number" id="gas-mpg" placeholder="e.g. 30" min="1">
+      </div>
+      <div class="field">
+        <label>Tank Size (gallons)</label>
+        <input type="number" id="gas-tank" placeholder="e.g. 14" min="1">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">⚡ Fuel Prices Along Route</div>
+
+    <div id="gas-stops-container" class="stops-container">
+      <div class="stop-label">Segment 1 — Starting leg</div>
+      <div class="stop-row" data-stop="1">
+        <div class="field" style="margin:0">
+          <label>Distance (mi)</label>
+          <input type="number" class="seg-dist" placeholder="e.g. 150" min="0">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Gas Price ($/gal)</label>
+          <input type="number" class="seg-price" placeholder="e.g. 3.45" step="0.01" min="0">
+        </div>
+        <div></div>
+      </div>
+    </div>
+
+    <button class="add-stop-btn" onclick="addGasStop()">+ Add Segment</button>
+
+    <div class="divider"></div>
+    <div class="section-label">Extra Costs</div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Tolls ($)</label>
+        <input type="number" id="gas-tolls" placeholder="0.00" step="0.01" min="0">
+      </div>
+      <div class="field">
+        <label>Passengers</label>
+        <input type="number" id="gas-passengers" placeholder="1" min="1" max="9">
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculateGas()">Calculate Trip Cost</button>
+
+    <div class="result" id="gas-result">
+      <div class="result-label">Total Estimated Cost</div>
+      <div class="result-main" id="gas-total">$0.00</div>
+      <div class="result-breakdown">
+        <div class="rb-item">
+          <div class="val" id="gas-fuel-cost">—</div>
+          <div class="lbl">Fuel Cost</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="gas-per-person">—</div>
+          <div class="lbl">Per Person</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="gas-gallons">—</div>
+          <div class="lbl">Gallons Used</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="gas-stops-needed">—</div>
+          <div class="lbl">Fuel Stops</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EV CALCULATOR -->
+  <div class="calc ev">
+    <div class="calc-header">
+      <div class="calc-icon">⚡</div>
+      <div>
+        <div class="calc-title">Electric Vehicle</div>
+        <div class="calc-sub">EV Charging Calculator</div>
+      </div>
+    </div>
+
+    <div class="section-label">Trip Details</div>
+
+    <div class="field">
+      <label>Trip Distance (miles)</label>
+      <input type="number" id="ev-distance" placeholder="e.g. 350" min="0">
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Efficiency (miles/kWh)</label>
+        <input type="number" id="ev-efficiency" placeholder="e.g. 3.5" step="0.1" min="0.1">
+      </div>
+      <div class="field">
+        <label>Battery Size (kWh)</label>
+        <input type="number" id="ev-battery" placeholder="e.g. 75" min="1">
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Starting Charge (%)</label>
+        <input type="number" id="ev-start-soc" placeholder="80" min="0" max="100">
+      </div>
+      <div class="field">
+        <label>Charge to (%)</label>
+        <input type="number" id="ev-end-soc" placeholder="80" min="10" max="100">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">⚡ Charging Costs Along Route</div>
+
+    <div id="ev-stops-container" class="stops-container">
+      <div class="stop-label">Segment 1 — Starting leg</div>
+      <div class="stop-row" data-stop="1">
+        <div class="field" style="margin:0">
+          <label>Distance (mi)</label>
+          <input type="number" class="ev-seg-dist" placeholder="e.g. 150" min="0">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Rate ($/kWh)</label>
+          <input type="number" class="ev-seg-price" placeholder="e.g. 0.35" step="0.01" min="0">
+        </div>
+        <div></div>
+      </div>
+    </div>
+
+    <button class="add-stop-btn" onclick="addEvStop()">+ Add Segment</button>
+
+    <div class="divider"></div>
+    <div class="section-label">Extra Costs</div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Tolls ($)</label>
+        <input type="number" id="ev-tolls" placeholder="0.00" step="0.01" min="0">
+      </div>
+      <div class="field">
+        <label>Passengers</label>
+        <input type="number" id="ev-passengers" placeholder="1" min="1" max="9">
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculateEV()">Calculate Trip Cost</button>
+
+    <div class="result" id="ev-result">
+      <div class="result-label">Total Estimated Cost</div>
+      <div class="result-main" id="ev-total">$0.00</div>
+      <div class="result-breakdown">
+        <div class="rb-item">
+          <div class="val" id="ev-charge-cost">—</div>
+          <div class="lbl">Charging Cost</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="ev-per-person">—</div>
+          <div class="lbl">Per Person</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="ev-kwh-used">—</div>
+          <div class="lbl">kWh Used</div>
+        </div>
+        <div class="rb-item">
+          <div class="val" id="ev-charge-stops">—</div>
+          <div class="lbl">Charge Stops</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let gasStopCount = 1;
+  let evStopCount = 1;
+
+  function addGasStop() {
+    gasStopCount++;
+    const container = document.getElementById('gas-stops-container');
+    const label = document.createElement('div');
+    label.className = 'stop-label';
+    label.textContent = `Segment ${gasStopCount}`;
+    const row = document.createElement('div');
+    row.className = 'stop-row';
+    row.dataset.stop = gasStopCount;
+    row.innerHTML = `
+      <div class="field" style="margin:0">
+        <label>Distance (mi)</label>
+        <input type="number" class="seg-dist" placeholder="e.g. 100" min="0">
+      </div>
+      <div class="field" style="margin:0">
+        <label>Gas Price ($/gal)</label>
+        <input type="number" class="seg-price" placeholder="e.g. 3.65" step="0.01" min="0">
+      </div>
+      <button class="remove-stop-btn" onclick="removeStop(this, 'gas')">✕</button>
+    `;
+    container.appendChild(label);
+    container.appendChild(row);
+  }
+
+  function addEvStop() {
+    evStopCount++;
+    const container = document.getElementById('ev-stops-container');
+    const label = document.createElement('div');
+    label.className = 'stop-label';
+    label.textContent = `Segment ${evStopCount}`;
+    const row = document.createElement('div');
+    row.className = 'stop-row';
+    row.dataset.stop = evStopCount;
+    row.innerHTML = `
+      <div class="field" style="margin:0">
+        <label>Distance (mi)</label>
+        <input type="number" class="ev-seg-dist" placeholder="e.g. 100" min="0">
+      </div>
+      <div class="field" style="margin:0">
+        <label>Rate ($/kWh)</label>
+        <input type="number" class="ev-seg-price" placeholder="e.g. 0.40" step="0.01" min="0">
+      </div>
+      <button class="remove-stop-btn" onclick="removeStop(this, 'ev')">✕</button>
+    `;
+    container.appendChild(label);
+    container.appendChild(row);
+  }
+
+  function removeStop(btn, type) {
+    const row = btn.closest('.stop-row');
+    const prev = row.previousElementSibling;
+    if (prev && prev.classList.contains('stop-label')) prev.remove();
+    row.remove();
+  }
+
+  function fmt(n) { return '$' + n.toFixed(2); }
+
+  function calculateGas() {
+    const totalDist = parseFloat(document.getElementById('gas-distance').value) || 0;
+    const mpg = parseFloat(document.getElementById('gas-mpg').value) || 0;
+    const tankSize = parseFloat(document.getElementById('gas-tank').value) || 0;
+    const tolls = parseFloat(document.getElementById('gas-tolls').value) || 0;
+    const passengers = parseInt(document.getElementById('gas-passengers').value) || 1;
+
+    if (!totalDist || !mpg) { alert('Please enter trip distance and MPG.'); return; }
+
+    const dists  = [...document.querySelectorAll('#gas-stops-container .seg-dist')].map(i => parseFloat(i.value) || 0);
+    const prices = [...document.querySelectorAll('#gas-stops-container .seg-price')].map(i => parseFloat(i.value) || 0);
+
+    let fuelCost = 0;
+    let totalGallons = 0;
+    let segTotal = dists.reduce((a,b) => a+b, 0);
+
+    if (dists.length === 0 || segTotal === 0) {
+      alert('Please fill in at least one segment with distance and price.');
+      return;
+    }
+
+    // Distribute any un-segmented distance proportionally to last segment price
+    let remaining = totalDist;
+    for (let i = 0; i < dists.length; i++) {
+      const d = dists[i] || 0;
+      const p = prices[i] || 0;
+      const gals = d / mpg;
+      fuelCost += gals * p;
+      totalGallons += gals;
+      remaining -= d;
+    }
+    // if extra distance, use last known price
+    if (remaining > 0) {
+      const lastPrice = prices[prices.length - 1] || 0;
+      const gals = remaining / mpg;
+      fuelCost += gals * lastPrice;
+      totalGallons += gals;
+    }
+
+    const stopsNeeded = tankSize > 0 ? Math.max(0, Math.ceil(totalGallons / tankSize) - 1) : '—';
+    const total = fuelCost + tolls;
+    const perPerson = total / passengers;
+
+    document.getElementById('gas-fuel-cost').textContent = fmt(fuelCost);
+    document.getElementById('gas-total').textContent = fmt(total);
+    document.getElementById('gas-per-person').textContent = fmt(perPerson);
+    document.getElementById('gas-gallons').textContent = totalGallons.toFixed(1) + ' gal';
+    document.getElementById('gas-stops-needed').textContent = stopsNeeded + (typeof stopsNeeded === 'number' ? ' stop' + (stopsNeeded !== 1 ? 's' : '') : '');
+
+    const res = document.getElementById('gas-result');
+    res.style.display = 'block';
+  }
+
+  function calculateEV() {
+    const totalDist = parseFloat(document.getElementById('ev-distance').value) || 0;
+    const efficiency = parseFloat(document.getElementById('ev-efficiency').value) || 0;
+    const battery = parseFloat(document.getElementById('ev-battery').value) || 0;
+    const startSOC = parseFloat(document.getElementById('ev-start-soc').value) / 100 || 0.8;
+    const endSOC = parseFloat(document.getElementById('ev-end-soc').value) / 100 || 0.8;
+    const tolls = parseFloat(document.getElementById('ev-tolls').value) || 0;
+    const passengers = parseInt(document.getElementById('ev-passengers').value) || 1;
+
+    if (!totalDist || !efficiency) { alert('Please enter trip distance and efficiency.'); return; }
+
+    const dists  = [...document.querySelectorAll('#ev-stops-container .ev-seg-dist')].map(i => parseFloat(i.value) || 0);
+    const prices = [...document.querySelectorAll('#ev-stops-container .ev-seg-price')].map(i => parseFloat(i.value) || 0);
+
+    let chargeCost = 0;
+    let totalKwh = 0;
+    let remaining = totalDist;
+
+    for (let i = 0; i < dists.length; i++) {
+      const d = dists[i] || 0;
+      const p = prices[i] || 0;
+      const kwh = d / efficiency;
+      chargeCost += kwh * p;
+      totalKwh += kwh;
+      remaining -= d;
+    }
+    if (remaining > 0) {
+      const lastPrice = prices[prices.length - 1] || 0;
+      const kwh = remaining / efficiency;
+      chargeCost += kwh * lastPrice;
+      totalKwh += kwh;
+    }
+
+    // Estimate charge stops needed based on usable range
+    let chargeStops = '—';
+    if (battery > 0) {
+      const usableRange = battery * efficiency * (endSOC - 0.1); // leave 10% buffer
+      chargeStops = Math.max(0, Math.ceil(totalDist / Math.max(usableRange, 1)) - 1);
+    }
+
+    const total = chargeCost + tolls;
+    const perPerson = total / passengers;
+
+    document.getElementById('ev-charge-cost').textContent = fmt(chargeCost);
+    document.getElementById('ev-total').textContent = fmt(total);
+    document.getElementById('ev-per-person').textContent = fmt(perPerson);
+    document.getElementById('ev-kwh-used').textContent = totalKwh.toFixed(1) + ' kWh';
+    document.getElementById('ev-charge-stops').textContent = chargeStops + (typeof chargeStops === 'number' ? ' stop' + (chargeStops !== 1 ? 's' : '') : '');
+
+    const res = document.getElementById('ev-result');
+    res.style.display = 'block';
+  }
+</script>
+</body>
+</html>
